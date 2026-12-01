@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173449">
+  <title>Analysis workspace | Verity</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body class="dashboard">
+  <header class="site-header">
+    <div class="header-inner">
+      <a class="brand header-brand" href="{{ url_for('home') }}" aria-label="Verity home">
+        <span class="brand-mark" aria-hidden="true">V</span><span class="brand-name">Verity <span class="helper">/ News analysis</span></span>
+      </a>
+      <div class="header-actions">
+        <div class="user-chip"><span class="user-avatar" aria-hidden="true">{{ username[:1] | upper }}</span>Signed in as <strong>{{ username }}</strong></div>
+        <a class="logout" href="{{ url_for('logout') }}">Sign out</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="page">
+    <section class="hero" aria-labelledby="page-title">
+      <div>
+        <p class="eyebrow">Research preview · Multisignal review</p>
+        <h1 id="page-title">News credibility workspace</h1>
+        <p class="hero-copy">Review a claim using text, source, engagement, and visual-context signals. Results are an initial screening aid, not a fact check.</p>
+      </div>
+      <div class="status-pill"><span class="status-dot" aria-hidden="true"></span>{% if model_ready %}Text model ready{% else %}Text model unavailable{% endif %}</div>
+    </section>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}<div class="flash-wrap" role="status">{% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+    {% endwith %}
+
+    {% if not model_ready %}
+      <div class="notice warning">The saved model files were not found. Text scoring is using a neutral fallback. Add <code>model.pkl</code> and <code>vectorizer.pkl</code> to enable the trained classifier.</div>
+    {% endif %}
+
+    <div class="layout">
+      <section class="panel" aria-labelledby="form-title">
+        <div class="panel-content">
+          <div class="panel-heading">
+            <div><h2 id="form-title">Review a news item</h2><p>Share the claim and any context you have.</p></div>
+            <span class="step-tag">NEW ANALYSIS</span>
+          </div>
+          <form action="{{ url_for('predict') }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-grid">
+              <div class="field span-2">
+                <label for="headline">Headline or claim</label>
+                <input id="headline" name="headline" type="text" maxlength="300" placeholder="Enter the headline or claim to review" value="{{ form_data.get('headline', '') }}" required>
+              </div>
+              <div class="field">
+                <label for="source_name">Publisher or source</label>
+                <input id="source_name" name="source_name" type="text" maxlength="160" placeholder="Publisher name, account, or site" value="{{ form_data.get('source_name', '') }}">
+              </div>
+              <div class="field">
+                <label for="source_url">Article link</label>
+                <input id="source_url" name="source_url" type="url" maxlength="500" placeholder="https://example.com/story" value="{{ form_data.get('source_url', '') }}">
+              </div>
+              <div class="field">
+                <label for="platform">Where did you see it?</label>
+                {% set selected_platform = form_data.get('platform', 'Web article') %}
+                <select id="platform" name="platform">
+                  {% for option in ['Web article', 'Facebook', 'Instagram', 'X / Twitter', 'WhatsApp', 'Telegram', 'Other'] %}<option value="{{ option }}" {% if selected_platform == option %}selected{% endif %}>{{ option }}</option>{% endfor %}
+                </select>
+              </div>
+              <div class="field">
+                <label for="language">Language</label>
+                {% set selected_language = form_data.get('language', 'English') %}
+                <select id="language" name="language">
+                  {% for option in ['English', 'Arabic', 'Mixed', 'Other'] %}<option value="{{ option }}" {% if selected_language == option %}selected{% endif %}>{{ option }}</option>{% endfor %}
+                </select>
+              </div>
+              <div class="field span-2">
+                <label for="visual_signal">Image context</label>
+                {% set selected_visual = form_data.get('visual_signal', 'unknown') %}
+                <select id="visual_signal" name="visual_signal">
+                  <option value="unknown" {% if selected_visual == 'unknown' %}selected{% endif %}>Not reviewed</option>
+                  <option value="no_image" {% if selected_visual == 'no_image' %}selected{% endif %}>No image attached</option>
+                  <option value="verified_image" {% if selected_visual == 'verified_image' %}selected{% endif %}>Image appears relevant and credible</option>
+                  <option value="unclear_image" {% if selected_visual == 'unclear_image' %}selected{% endif %}>Image context is unclear</option>
+                  <option value="manipulated_image" {% if selected_visual == 'manipulated_image' %}selected{% endif %}>Image may be edited or out of context</option>
+                  <option value="ai_generated" {% if selected_visual == 'ai_generated' %}selected{% endif %}>Image may be AI-generated</option>
+                </select>
+                <span class="helper">This is your assessment; the app does not inspect image files.</span>
+              </div>
+              <div class="field">
+                <label for="likes">Likes or upvotes</label>
+                <input id="likes" name="likes" type="number" min="0" max="100000000" value="{{ form_data.get('likes', '0') }}">
+              </div>
+              <div class="field">
+                <label for="shares">Shares or reposts</label>
+                <input id="shares" name="shares" type="number" min="0" max="100000000" value="{{ form_data.get('shares', '0') }}">
+              </div>
+              <div class="field">
+                <label for="comments">Comments</label>
+                <input id="comments" name="comments" type="number" min="0" max="100000000" value="{{ form_data.get('comments', '0') }}">
+              </div>
+              <div class="field span-2">
+                <label for="article_text">Article or post text</label>
+                <textarea id="article_text" name="article_text" maxlength="50000" placeholder="Paste the article, caption, or post text here…" required>{{ form_data.get('article_text', '') }}</textarea>
+                <span class="helper">Avoid pasting private information. Text is saved in your analysis history.</span>
+              </div>
+            </div>
+            <div class="submit-row">
+              <p class="helper">The score combines the saved text classifier with source, visual, and engagement cues.</p>
+              <button class="primary-button" type="submit">Review claim <span aria-hidden="true">→</span></button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <aside class="panel" aria-labelledby="result-title">
+        <div class="panel-content">
+          <div class="panel-heading"><div><h2 id="result-title">Analysis results</h2><p>Signals to guide your next check.</p></div></div>
+          {% if analysis %}
+            {% set verdict_class = 'mid' %}
+            {% if analysis.verdict == 'Likely Fake' %}{% set verdict_class = 'fake' %}{% elif analysis.verdict == 'Likely Real' %}{% set verdict_class = 'real' %}{% endif %}
+            <div class="result-card">
+              <div class="verdict">
+                <div><span class="verdict-tag {{ verdict_class }}">{{ analysis.verdict }}</span><h3>{{ analysis.summary }}</h3><p class="subtle">Signal strength: {{ (analysis.confidence * 100) | round(0) }}%</p></div>
+                <div class="score-ring" style="--score: {{ (analysis.overall_score * 100) | round(0) }};" role="img" aria-label="Overall risk score {{ (analysis.overall_score * 100) | round(0) }} percent"><span>{{ (analysis.overall_score * 100) | round(0) }}%</span></div>
+              </div>
+              <div class="bars">
+                {% for label, value in [('Text risk', analysis.text_score), ('Visual risk', analysis.visual_score), ('Engagement risk', analysis.engagement_score), ('Source risk', analysis.source_score)] %}
+                  <div><div class="bar-head"><span>{{ label }}</span><strong>{{ (value * 100) | round(0) }}%</strong></div><div class="bar-track" role="progressbar" aria-label="{{ label }}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ (value * 100) | round(0) }}"><div class="bar-fill" style="width: {{ (value * 100) | round(0) }}%;"></div></div></div>
+                {% endfor %}
+              </div>
+            </div>
+            <section class="list-card"><h3>Signals observed</h3><ul>{% for signal in analysis.signals %}<li>{{ signal }}</li>{% endfor %}</ul></section>
+            <section class="list-card"><h3>Suggested next steps</h3><ul>{% for item in analysis.recommendations %}<li>{{ item }}</li>{% endfor %}</ul></section>
+          {% else %}
+            <div class="result-empty"><div><div class="empty-icon" aria-hidden="true">◎</div><h3>Your results will appear here</h3><p>Submit a headline and article text to see the risk signals and recommended checks.</p></div></div>
+          {% endif %}
+
+          <section class="history" aria-labelledby="history-title">
+            <h3 id="history-title">Recent reviews</h3>
+            {% if recent_analyses %}
+              {% for item in recent_analyses %}
+                <article class="history-item">
+                  <div class="history-meta"><span>{{ item.verdict }}</span><time>{{ item.created_at }}</time></div>
+                  <div class="history-title">{{ item.headline }}</div>
+                  <div class="helper">Risk score {{ (item.overall_score * 100) | round(0) }}% · Signal strength {{ (item.confidence * 100) | round(0) }}%</div>
+                </article>
+              {% endfor %}
+            {% else %}<p class="subtle">Your saved reviews will appear here.</p>{% endif %}
+          </section>
+          <p class="disclaimer"><strong>Use with care.</strong> This experimental model does not verify facts or determine truth. Scores are not probabilities. Check primary sources and trusted fact-checkers before sharing or acting on a claim.</p>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <footer class="site-footer">Verity · Research prototype for credibility signal exploration</footer>
+</body>
+</html>

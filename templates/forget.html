@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173449">
+  <title>Password help | Verity</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+  <main class="auth-page">
+    <section class="auth-story" aria-label="About Verity">
+      <a class="brand" href="{{ url_for('login_page') }}"><span class="brand-mark" aria-hidden="true">V</span><span class="brand-name">Verity</span></a>
+      <div class="story-copy"><p class="eyebrow">Account support</p><h1>Let’s get<br>you back in.</h1><p>Account recovery needs a verified email flow. This research preview does not send recovery links.</p></div>
+      <div class="story-footer">A research prototype for media literacy and credibility review.</div>
+    </section>
+    <section class="auth-main">
+      <div class="auth-card">
+        <a class="brand mobile-brand" href="{{ url_for('login_page') }}"><span class="brand-mark" aria-hidden="true">V</span><span class="brand-name">Verity</span></a>
+        <h2>Password help</h2>
+        <p class="auth-intro">For security, passwords cannot be changed with only a username. Contact the application administrator to reset your demo account.</p>
+        <div class="notice">Password recovery by email is not configured in this research preview.</div>
+        <a class="auth-submit" href="{{ url_for('login_page') }}">Return to sign in</a>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

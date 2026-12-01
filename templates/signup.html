@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#173449">
+  <title>Create account | Verity</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+</head>
+<body>
+  <main class="auth-page">
+    <section class="auth-story" aria-label="About Verity">
+      <a class="brand" href="{{ url_for('login_page') }}"><span class="brand-mark" aria-hidden="true">V</span><span class="brand-name">Verity</span></a>
+      <div class="story-copy">
+        <p class="eyebrow">Thoughtful media review</p>
+        <h1>Look beyond<br>the headline.</h1>
+        <p>Bring together the story, its source, and the way it is spreading. Then decide what to verify next.</p>
+        <div class="story-points"><span class="story-point">Private review history</span><span class="story-point">Clear signal breakdown</span></div>
+      </div>
+      <div class="story-footer">A research prototype for media literacy and credibility review.</div>
+    </section>
+    <section class="auth-main">
+      <div class="auth-card">
+        <a class="brand mobile-brand" href="{{ url_for('login_page') }}"><span class="brand-mark" aria-hidden="true">V</span><span class="brand-name">Verity</span></a>
+        <h2>Create your account</h2>
+        <p class="auth-intro">Set up an account to save and revisit your analysis history.</p>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}<div class="flash-wrap" role="status">{% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}</div>{% endif %}
+        {% endwith %}
+        <form action="{{ url_for('signup') }}" method="post">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="field"><label for="username">Username</label><input id="username" name="username" type="text" autocomplete="username" maxlength="32" placeholder="Choose a username" required></div>
+          <div class="field"><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required></div>
+          <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" placeholder="At least 8 characters" required><span class="helper">Use at least 8 characters.</span></div>
+          <button class="auth-submit" type="submit">Create account <span aria-hidden="true">→</span></button>
+        </form>
+        <div class="auth-links"><a href="{{ url_for('login_page') }}">Already have an account? Sign in</a></div>
+        <p class="auth-bottom-note">For this prototype, password recovery is handled by the application administrator.</p>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

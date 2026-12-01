@@ -1,0 +1,13 @@
+# Python environments and cache
+.venv/
+ven/
+.vscode/
+__pycache__/
+*.py[cod]
+
+# Local configuration and account database
+.env
+users.db
+
+# Large training data stays local; the trained model files are kept in the repo
+datasets/
